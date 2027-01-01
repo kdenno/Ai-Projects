@@ -1,5 +1,5 @@
 import os
-from fastapi import FastAPI, Depends  # type: ignore
+from fastapi import FastAPI, Depends, HTTPException  # type: ignore
 from fastapi.responses import StreamingResponse  # type: ignore
 from fastapi_clerk_auth import ClerkConfig, ClerkHTTPBearer, HTTPAuthorizationCredentials  # type: ignore
 from openai import OpenAI  # type: ignore
@@ -17,6 +17,11 @@ def idea(creds: HTTPAuthorizationCredentials = Depends(clerk_guard)):
     # - Track usage per user
     # - Store generated ideas in a database
     # - Apply user-specific limits or customization
+
+    # The plans are in the "pla" claim of the Clerk token
+    plans = creds.decoded.get("pla", "").split(",")
+    if "u:premium_subscription" not in plans:
+        raise HTTPException(status_code=403, detail="Premium subscription required")
     
     client = OpenAI()
     prompt = [{"role": "user", "content": "Reply with a new business idea for AI Agents, formatted with headings, sub-headings and bullet points"}]
